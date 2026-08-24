@@ -33,6 +33,7 @@
             --vt: #d97706;
             --ct: #475569;
             --linha-l: #059669;
+            --manut: #64748b;
             
             --alert-bg-red: rgba(225, 29, 72, 0.15); 
             --alert-bg-yellow: rgba(217, 119, 6, 0.15); 
@@ -199,6 +200,7 @@
         .btn-opt.active-VT { background: var(--vt); color: #fff; border-color: var(--vt); }
         .btn-opt.active-CT { background: var(--ct); color: #fff; border-color: var(--ct); }
         .btn-opt.active-L { background: var(--linha-l); color: #fff; border-color: var(--linha-l); }
+        .btn-opt.active-MANUT { background: var(--manut); color: #fff; border-color: var(--manut); }
 
         /* CORES DAS BARRAS LATERAIS */
         .bar-WHV { background-color: var(--whv); }
@@ -206,6 +208,7 @@
         .bar-VT { background-color: var(--vt); }
         .bar-CT { background-color: var(--ct); }
         .bar-L { background-color: var(--linha-l); }
+        .bar-MANUT { background-color: var(--manut); }
 
         /* LAYOUT SUPERVISÓRIO */
         #view-sentado { height: calc(100vh - 64px); overflow: hidden; padding: 12px; box-sizing: border-box; }
@@ -838,6 +841,7 @@
                 const slotsAtivos = [];
                 for (let i = 0; i < car.fluxo; i++) {
                     const st = car.status[i] || 'WHV';
+                    if (st === 'MANUT') continue;
                     slotsAtivos.push({
                         idx: i,
                         status: st,
@@ -1237,7 +1241,7 @@
         // RENDERS DE TELAS
         function renderResetManual() {
             const grid = document.getElementById("reset-manual-grid");
-            const opts = ["WHV", "WHC", "VT", "CT", "L"]; 
+            const opts = ["WHV", "WHC", "VT", "CT", "L", "MANUT"]; 
             
             grid.innerHTML = Object.values(CARROS).sort((a,b)=>a.id-b.id).map(car => {
                 let rowsHtml = "";
