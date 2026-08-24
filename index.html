@@ -33,6 +33,7 @@
             --vt: #d97706;
             --ct: #475569;
             --linha-l: #059669;
+            --manut: #64748b;
             
             --alert-bg-red: rgba(225, 29, 72, 0.15); 
             --alert-bg-yellow: rgba(217, 119, 6, 0.15); 
@@ -199,6 +200,7 @@
         .btn-opt.active-VT { background: var(--vt); color: #fff; border-color: var(--vt); }
         .btn-opt.active-CT { background: var(--ct); color: #fff; border-color: var(--ct); }
         .btn-opt.active-L { background: var(--linha-l); color: #fff; border-color: var(--linha-l); }
+        .btn-opt.active-MANUT { background: var(--manut); color: #fff; border-color: var(--manut); }
 
         /* CORES DAS BARRAS LATERAIS */
         .bar-WHV { background-color: var(--whv); }
@@ -206,6 +208,7 @@
         .bar-VT { background-color: var(--vt); }
         .bar-CT { background-color: var(--ct); }
         .bar-L { background-color: var(--linha-l); }
+        .bar-MANUT { background-color: var(--manut); }
 
         /* LAYOUT SUPERVISÓRIO */
         #view-sentado { height: calc(100vh - 64px); overflow: hidden; padding: 12px; box-sizing: border-box; }
@@ -834,10 +837,11 @@
 
                 if (progsCarro.length === 0) return;
 
-                // Ordena os slots do carro pelo estágio mais adiantado no fluxo
+                // Ordena os slots do carro pelo estágio mais adiantado no fluxo (ignora slots em MANUT)
                 const slotsAtivos = [];
                 for (let i = 0; i < car.fluxo; i++) {
                     const st = car.status[i] || 'WHV';
+                    if (st === 'MANUT') continue;
                     slotsAtivos.push({
                         idx: i,
                         status: st,
@@ -1237,7 +1241,7 @@
         // RENDERS DE TELAS
         function renderResetManual() {
             const grid = document.getElementById("reset-manual-grid");
-            const opts = ["WHV", "WHC", "VT", "CT", "L"]; 
+            const opts = ["WHV", "WHC", "VT", "CT", "L", "MANUT"]; 
             
             grid.innerHTML = Object.values(CARROS).sort((a,b)=>a.id-b.id).map(car => {
                 let rowsHtml = "";
@@ -1292,14 +1296,23 @@
                 const pos = CAR_POSITIONS[carIdNorm] || CAR_POSITIONS[car.id];
                 if (!pos) return;
 
+                const slotsOperacionais = car.status.filter(s => s !== 'MANUT');
+                if (slotsOperacionais.length === 0) return;
+
                 const totalL = car.status.filter(s => s === 'L').length;
-                const showC1 = totalL >= 1;
-                const showC2 = totalL >= 2;
                 let alertClass = "";
                 if (totalL === 0) alertClass = "alert-blink";
-                else if (totalL === 1) alertClass = "warning-blink";
+                else if (totalL < slotsOperacionais.length) alertClass = "warning-blink";
                 
-                root.insertAdjacentHTML('beforeend', `<div class="car-marker-box ${alertClass}" style="left:${pos[0]}px; top:${pos[1]}px;"><div class="marker-header">#${car.id}</div><div class="marker-row"><span>C1</span><div class="status-circle ${showC1?'bg-c':'bg-v'}">${showC1?'C':'V'}</div></div><div class="marker-row"><span>C2</span><div class="status-circle ${showC2?'bg-c':'bg-v'}">${showC2?'C':'V'}</div></div></div>`);
+                let rowsHtml = "";
+                for(let i=0; i < car.fluxo; i++) {
+                    const st = car.status[i];
+                    if (st === 'MANUT') continue;
+                    const isCheio = st === 'L';
+                    rowsHtml += `<div class="marker-row"><span>C${i+1}</span><div class="status-circle ${isCheio?'bg-c':'bg-v'}">${isCheio?'C':'V'}</div></div>`;
+                }
+
+                root.insertAdjacentHTML('beforeend', `<div class="car-marker-box ${alertClass}" style="left:${pos[0]}px; top:${pos[1]}px;"><div class="marker-header">#${car.id}</div>${rowsHtml}</div>`);
             });
         }
 
@@ -1313,8 +1326,11 @@
             let hVT = "", hCT = "", hWHV = "", hWHC = "";
 
             Object.values(CARROS).forEach(car => {
+                const slotsOperacionais = car.status.filter(s => s !== 'MANUT');
+                if (slotsOperacionais.length === 0) return;
+
                 const totalL = car.status.filter(s => s === 'L').length;
-                const cardClass = totalL < 2 ? 'warning-blink' : '';
+                const cardClass = totalL < slotsOperacionais.length ? 'warning-blink' : '';
 
                 car.status.forEach((st, idx) => {
                     if (st === 'VT') {
@@ -1359,7 +1375,7 @@
                 const wh = getCarWH(car);
 
                 car.status.forEach((st, idx) => { 
-                    // FILTRO: apenas carros no status WHV
+                    // FILTRO: apenas carros no status WHV (MANUT não entra)
                     if (st === 'WHV') {
                         const prog = obterProgramacaoUnicaDoCarro(car.id, idx);
                         const item = { 
@@ -1473,8 +1489,11 @@
             let itemsWHC = [];
 
             Object.values(CARROS).forEach(c => {
+                const slotsOperacionais = c.status.filter(s => s !== 'MANUT');
+                if (slotsOperacionais.length === 0) return;
+
                 const totalL = c.status.filter(s => s === 'L').length;
-                const rowClass = totalL < 2 ? 'warning-blink' : '';
+                const rowClass = totalL < slotsOperacionais.length ? 'warning-blink' : '';
                 const wh = getCarWH(c);
 
                 c.status.forEach((st, i) => {
@@ -1535,8 +1554,11 @@
             let itemsCT = [];
 
             Object.values(CARROS).forEach(c => {
+                const slotsOperacionais = c.status.filter(s => s !== 'MANUT');
+                if (slotsOperacionais.length === 0) return;
+
                 const totalL = c.status.filter(s => s === 'L').length;
-                const rowClass = totalL < 2 ? 'warning-blink' : '';
+                const rowClass = totalL < slotsOperacionais.length ? 'warning-blink' : '';
                 const wh = getCarWH(c);
 
                 c.status.forEach((st, i) => {
