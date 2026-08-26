@@ -892,10 +892,26 @@
             if(target) target.style.display = 'block';
         };
 
+        // DATA/HORA ÚNICA DO HISTÓRICO - TIMEZONE OFICIAL DE SÃO PAULO
+        function formatarDataHoraHistorico(timestamp) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(new Date(timestamp)).replace(',', '');
+        }
+        function obterTimestampHistorico() {
+            return Date.now();
+        }
         window.mudarStatus = (id, idx, st) => {
             const car = CARROS[id];
             const prog = obterProgramacaoUnicaDoCarro(id, idx);
-            const agora = new Date();
+            const timestampHistorico = obterTimestampHistorico();
             update(ref(db, `cabine_v12_final/${id}`), { [`status/${idx}`]: st, [`pickingActive/${idx}`]: false });
             const novoItemHist = push(refHist);
             set(novoItemHist, {
@@ -906,8 +922,8 @@
                 sequencial: prog ? prog.sequencial : '-',
                 ordem: prog ? prog.ordem : '-',
                 lista: prog ? prog.lista : '-',
-                dataHora: `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR')}`,
-                timestamp: agora.getTime()
+                dataHora: formatarDataHoraHistorico(timestampHistorico),
+                timestamp: timestampHistorico
             });
         };
 
@@ -927,7 +943,7 @@
             }
 
             // 3. Registra no histórico geral com Sequencial, Ordem e Lista
-            const agora = new Date();
+            const timestampHistorico = obterTimestampHistorico();
             const novoItemHist = push(refHist);
             set(novoItemHist, {
                 carro: `#${id} - C${idx+1}`,
@@ -937,8 +953,8 @@
                 sequencial: prog ? prog.sequencial : '-',
                 ordem: prog ? prog.ordem : '-',
                 lista: prog ? prog.lista : '-',
-                dataHora: `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR')}`,
-                timestamp: agora.getTime()
+                dataHora: formatarDataHoraHistorico(timestampHistorico),
+                timestamp: timestampHistorico
             });
         };
 
@@ -957,7 +973,7 @@
                     }
                 }
                 return { 
-                    "DATA E HORA": h.dataHora, 
+                    "DATA E HORA": h.timestamp ? formatarDataHoraHistorico(h.timestamp) : h.dataHora, 
                     "CARRO": h.carro, 
                     "WAREHOUSE": wh,
                     "LINHA": h.linha, 
@@ -990,7 +1006,7 @@
                     }
                 }
                 return `<tr>
-                    <td>${h.dataHora}</td>
+                    <td>${h.timestamp ? formatarDataHoraHistorico(h.timestamp) : h.dataHora}</td>
                     <td><b style="color:var(--primary);">${h.carro}</b></td>
                     <td>${wh}</td>
                     <td>${h.linha}</td>
@@ -1354,13 +1370,15 @@
             if (!tableAndamento || !tableAguardando) return;
 
             let tasksAndamento = [];
-            let tasksAguardando = [];
+            let carrosAguardandoMap = {};
 
             Object.values(CARROS).forEach(car => {
-                const config = LINHAS[car.desc] || { takt: 1, shifts: 1 };
-                const vaziosCount = car.status.filter(s => s === 'WHV' || s === 'VT').length;
-                const score = parseFloat((car.ordens * vaziosCount * (config.shifts / config.takt)).toFixed(2));
                 const wh = getCarWH(car);
+                // Cobertura operacional: somente carts cheios em L, CT ou WHC.
+                // VT, WHV, MANUT e pickingActive não participam do ranking.
+                const cartsCheios = car.status.filter(s => s === 'L' || s === 'CT' || s === 'WHC').length;
+                const ordensPorCart = Number(car.ordens) || 0;
+                const cobertura = cartsCheios * ordensPorCart;
 
                 car.status.forEach((st, idx) => { 
                     // FILTRO: apenas carros no status WHV
@@ -1371,38 +1389,58 @@
                             line: car.desc, 
                             idx: idx, 
                             status: st, 
-                            score: score,
                             wh: wh,
                             prog: prog,
                             isActive: car.pickingActive?.[idx] || false 
                         };
-
-                        if (item.isActive) {
-                            tasksAndamento.push(item);
-                        } else {
-                            tasksAguardando.push(item);
+                        if (!carrosAguardandoMap[car.id]) {
+                            carrosAguardandoMap[car.id] = {
+                                car: car,
+                                id: car.id,
+                                cobertura: cobertura,
+                                carts: []
+                            };
                         }
+                        // A fila-base inclui também carts em andamento.
+                        carrosAguardandoMap[car.id].carts.push(item);
+                        if (item.isActive) tasksAndamento.push(item);
                     }
                 });
             });
-
-            // Ordenação AGUARDANDO PICKING:
-            // 1. Maior Score
-            // 2. Menor Sequencial
-            // 3. Menor ID do Carro
-            tasksAguardando.sort((a, b) => {
-                const scoreA = a.score || 0;
-                const scoreB = b.score || 0;
-                if (scoreB !== scoreA) {
-                    return scoreB - scoreA;
-                }
-                const seqA = a.prog ? extrairNumeroSequencial(a.prog.sequencial) : Infinity;
-                const seqB = b.prog ? extrairNumeroSequencial(b.prog.sequencial) : Infinity;
-                if (seqA !== seqB) {
-                    return seqA - seqB;
-                }
-                return (a.id - b.id) || (a.idx - b.idx);
+            // Sequencial obtido da programação completa do carro.
+            const listaCarrosAguardando = Object.values(carrosAguardandoMap).map(grupo => {
+                let minSeq = Infinity;
+                const normId = normalizarNumeroCarro(grupo.id);
+                PROGRAMACAO_ORDENS.forEach(p => {
+                    if (normalizarNumeroCarro(p.numeroCarro) === normId) {
+                        const seqNum = extrairNumeroSequencial(p.sequencial);
+                        if (seqNum < minSeq) minSeq = seqNum;
+                    }
+                });
+                return { ...grupo, minSeq: minSeq };
             });
+            // PRIORIDADE: menor cobertura, menor sequencial, menor carro.
+            listaCarrosAguardando.sort((a, b) => {
+                if (a.cobertura !== b.cobertura) return a.cobertura - b.cobertura;
+                if (a.minSeq !== b.minSeq) return a.minSeq - b.minSeq;
+                const idA = parseInt(normalizarNumeroCarro(a.id), 10) || 0;
+                const idB = parseInt(normalizarNumeroCarro(b.id), 10) || 0;
+                return idA - idB;
+            });
+
+            // Menor cart dentro do carro e distribuição round-robin.
+            listaCarrosAguardando.forEach(grupo => grupo.carts.sort((a, b) => a.idx - b.idx));
+            const filaBase = [];
+            const maxCarts = listaCarrosAguardando.reduce((m, grupo) => Math.max(m, grupo.carts.length), 0);
+            for (let rodada = 0; rodada < maxCarts; rodada++) {
+                listaCarrosAguardando.forEach(grupo => {
+                    if (grupo.carts[rodada]) filaBase.push(grupo.carts[rodada]);
+                });
+            }
+            // O item ativo é ocultado somente depois de a fila-base ser formada.
+            const tasksAguardando = filaBase
+                .filter(item => !item.isActive)
+                .map((item, index) => ({ ...item, queueRank: index + 1 }));
 
             // Atualiza contadores
             if (countAndamento) countAndamento.textContent = tasksAndamento.length;
@@ -1441,13 +1479,13 @@
             if (tasksAguardando.length === 0) {
                 tableAguardando.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding: 16px;">Nenhum carro aguardando picking</td></tr>`;
             } else {
-                tableAguardando.innerHTML = tasksAguardando.map((t, i) => {
+                tableAguardando.innerHTML = tasksAguardando.map(t => {
                     const colSeq = t.prog ? escaparHTML(t.prog.sequencial) : "-";
                     const colOrdem = t.prog ? `<span style="font-family: monospace; color: #0284c7; font-weight: 700;">${escaparHTML(t.prog.ordem)}</span>` : "-";
                     const colLista = t.prog ? `<span style="background:var(--bg-card-hover); padding: 3px 8px; border-radius: 4px; font-size: 12px; border: 1px solid var(--border-color); font-weight: 600;">${escaparHTML(t.prog.lista)}</span>` : "-";
 
                     return `<tr>
-                        <td><span class="badge-rank">${i+1}º</span></td>
+                        <td><span class="badge-rank">${t.queueRank}º</span></td>
                         <td><b>#${t.id}-C${t.idx+1}</b></td>
                         <td>${t.wh}</td>
                         <td>${t.line}</td>
