@@ -732,7 +732,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getDatabase, ref, onValue, update, set, remove, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+        import { getDatabase, ref, onValue, update, set, remove, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
         const firebaseConfig = { databaseURL: "https://carros-backhoe-default-rtdb.firebaseio.com" };
         const app = initializeApp(firebaseConfig);
@@ -905,13 +905,9 @@
                 hour12: false
             }).format(new Date(timestamp)).replace(',', '');
         }
-        function obterTimestampHistorico() {
-            return Date.now();
-        }
         window.mudarStatus = (id, idx, st) => {
             const car = CARROS[id];
             const prog = obterProgramacaoUnicaDoCarro(id, idx);
-            const timestampHistorico = obterTimestampHistorico();
             update(ref(db, `cabine_v12_final/${id}`), { [`status/${idx}`]: st, [`pickingActive/${idx}`]: false });
             const novoItemHist = push(refHist);
             set(novoItemHist, {
@@ -922,8 +918,7 @@
                 sequencial: prog ? prog.sequencial : '-',
                 ordem: prog ? prog.ordem : '-',
                 lista: prog ? prog.lista : '-',
-                dataHora: formatarDataHoraHistorico(timestampHistorico),
-                timestamp: timestampHistorico
+                timestamp: serverTimestamp()
             });
         };
 
@@ -943,7 +938,6 @@
             }
 
             // 3. Registra no histórico geral com Sequencial, Ordem e Lista
-            const timestampHistorico = obterTimestampHistorico();
             const novoItemHist = push(refHist);
             set(novoItemHist, {
                 carro: `#${id} - C${idx+1}`,
@@ -953,8 +947,7 @@
                 sequencial: prog ? prog.sequencial : '-',
                 ordem: prog ? prog.ordem : '-',
                 lista: prog ? prog.lista : '-',
-                dataHora: formatarDataHoraHistorico(timestampHistorico),
-                timestamp: timestampHistorico
+                timestamp: serverTimestamp()
             });
         };
 
@@ -1026,7 +1019,7 @@
                 sequencial: val.sequencial !== undefined ? String(val.sequencial).trim() : "",
                 ordem: val.ordem !== undefined ? String(val.ordem).trim() : "",
                 lista: val.lista !== undefined ? String(val.lista).trim() : "",
-                dataHoraImportacao: val.dataHoraImportacao || "-",
+                dataHoraImportacao: val.timestamp ? formatarDataHoraHistorico(val.timestamp) : (val.dataHoraImportacao || "-"),
                 timestamp: val.timestamp || 0
             })).sort(compararSequencialAsc);
 
@@ -1129,9 +1122,6 @@
                     }
 
                     const registrosValidos = [];
-                    const agora = new Date();
-                    const dataHoraStr = `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR')}`;
-                    const timestampNow = agora.getTime();
 
                     jsonData.forEach((row, idx) => {
                         const carroBruto = row[colCarro];
@@ -1150,8 +1140,7 @@
                             sequencial: String(seqBruto || "").trim(),
                             ordem: String(ordemBruta || "").trim(),
                             lista: String(listaBruta || "").trim(),
-                            dataHoraImportacao: dataHoraStr,
-                            timestamp: timestampNow + idx
+                            timestamp: serverTimestamp()
                         });
                     });
 
