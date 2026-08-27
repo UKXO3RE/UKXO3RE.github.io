@@ -1029,10 +1029,34 @@
             renderRotaExterna();
         });
 
-        window.toggleAndamento = (id, idx, currentVal, status) => { 
-            if(status === 'WHV' || status === 'VT') {
-                update(ref(db, `cabine_v12_final/${id}/pickingActive`), { [idx]: !currentVal });
+        window.toggleAndamento = (id, idx, currentVal, status) => {
+            if (status !== 'WHV' && status !== 'VT') return;
+
+            // Somente quando iniciar o picking
+            if (!currentVal) {
+                const car = CARROS[id];
+                const prog = obterProgramacaoUnicaDoCarro(id, idx);
+
+                const mensagem =
+`Confirmar início do picking deste carro?
+
+Carro: #${id}-C${idx + 1}
+Linha: ${car?.desc || '-'}
+Sequencial: ${prog?.sequencial || '-'}
+Ordem: ${prog?.ordem || '-'}
+Lista: ${prog?.lista || '-'}`;
+
+                const confirmado = confirm(mensagem);
+
+                if (!confirmado) {
+                    return;
+                }
             }
+
+            update(
+                ref(db, `cabine_v12_final/${id}/pickingActive`),
+                { [idx]: !currentVal }
+            );
         };
         
         window.saveLine = () => { 
@@ -1053,6 +1077,67 @@
         window.delLine = (n) => remove(ref(db, `linhas_v12_config/${n}`));
         window.delCar = (id) => remove(ref(db, `cabine_v12_final/${id}`));
 
+        // ALTERAÇÃO EXCLUSIVA: editar o Fluxo de um carro existente
+        window.editarFluxo = async (id) => {
+            const car = CARROS[id];
+
+            if (!car) {
+                alert("Carro não encontrado.");
+                return;
+            }
+
+            const fluxoAtual = Number(car.fluxo) || 0;
+            const valorInformado = prompt(
+                `Informe o novo Fluxo para o carro #${id}:`,
+                fluxoAtual
+            );
+
+            if (valorInformado === null) return;
+
+            const novoFluxo = Number(String(valorInformado).trim());
+
+            if (!Number.isInteger(novoFluxo) || novoFluxo < 1) {
+                alert("Informe um Fluxo válido, usando um número inteiro maior que zero.");
+                return;
+            }
+
+            if (novoFluxo === fluxoAtual) return;
+
+            const statusAtual = Array.isArray(car.status)
+                ? [...car.status]
+                : Object.keys(car.status || {})
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(chave => car.status[chave]);
+
+            const pickingAtual = Array.isArray(car.pickingActive)
+                ? [...car.pickingActive]
+                : Object.keys(car.pickingActive || {})
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(chave => car.pickingActive[chave]);
+
+            const novoStatus = statusAtual.slice(0, novoFluxo);
+            const novoPickingActive = pickingAtual.slice(0, novoFluxo);
+
+            while (novoStatus.length < novoFluxo) {
+                novoStatus.push("WHV");
+            }
+
+            while (novoPickingActive.length < novoFluxo) {
+                novoPickingActive.push(false);
+            }
+
+            try {
+                await update(ref(db, `cabine_v12_final/${id}`), {
+                    fluxo: novoFluxo,
+                    status: novoStatus,
+                    pickingActive: novoPickingActive
+                });
+            } catch (erro) {
+                console.error("Erro ao editar Fluxo:", erro);
+                alert("Não foi possível atualizar o Fluxo: " + erro.message);
+            }
+        };
+
         onValue(refLines, snap => {
             LINHAS = snap.val() || {};
             document.getElementById('car-line-sel').innerHTML = Object.values(LINHAS).map(l => `<option value="${l.name}">${l.name}</option>`).join('');
@@ -1064,7 +1149,7 @@
             renderMapa(); renderSupervisorio(); renderPicking(); renderRotaExterna(); renderRotaInterna(); renderResetManual();
             document.getElementById('table-carros-body').innerHTML = Object.values(CARROS).sort((a,b)=>a.id-b.id).map(c => {
                 const wh = getCarWH(c);
-                return `<tr><td><b style="color:var(--primary);">#${c.id}</b></td><td>${wh}</td><td>${c.desc}</td><td>${c.ordens}</td><td>${c.fluxo}</td><td><button class="btn-danger" style="padding:4px 10px;" onclick="delCar(${c.id})">✖</button></td></tr>`
+                return `<tr><td><b style="color:var(--primary);">#${c.id}</b></td><td>${wh}</td><td>${c.desc}</td><td>${c.ordens}</td><td>${c.fluxo}</td><td><button class="btn-finalizar" style="padding:4px 10px; margin-right:5px;" onclick="editarFluxo(${c.id})">Editar Fluxo</button><button class="btn-danger" style="padding:4px 10px;" onclick="delCar(${c.id})">✖</button></td></tr>`
             }).join('');
         });
 
