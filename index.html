@@ -432,6 +432,61 @@
         
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+
+        /* ALTERAÇÃO EXCLUSIVA DA VISÃO PICKING: duas colunas responsivas */
+        .picking-lines-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+        .picking-line-column {
+            min-width: 0;
+        }
+        .picking-line-title {
+            margin: 0 0 14px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: var(--text-main);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            text-align: center;
+            letter-spacing: 0.05em;
+        }
+        .picking-line-column .config-card {
+            padding: 16px;
+        }
+        .picking-line-column .table-std {
+            width: 100%;
+            min-width: 0;
+            table-layout: auto;
+        }
+        .picking-line-column .table-std th,
+        .picking-line-column .table-std td {
+            padding: 8px 5px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .picking-line-column .table-std th:last-child,
+        .picking-line-column .table-std td:last-child {
+            min-width: 176px;
+            width: 176px;
+            white-space: nowrap;
+        }
+        .picking-line-column .btn-picking,
+        .picking-line-column .btn-finalizar {
+            padding: 6px 8px;
+            font-size: 11px;
+        }
+        .picking-line-column .table-responsive {
+            overflow-x: hidden;
+        }
+        @media (max-width: 1100px) {
+            .picking-lines-grid {
+                grid-template-columns: 1fr;
+            }
+        }
         @media (max-width: 900px) {
             .grid-rota { grid-template-columns: 1fr; }
             #view-home { flex-wrap: wrap; height: auto; }
@@ -612,56 +667,61 @@
 
     <!-- PICKING -->
     <div id="view-picking" class="view-container">
-        <!-- SEÇÃO 1: EM ANDAMENTO -->
-        <div class="config-card" style="border-left: 5px solid #059669;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h2 style="margin: 0; color: #059669;">🟢 EM ANDAMENTO (<span id="count-picking-andamento">0</span>)</h2>
-            </div>
-            <div class="table-responsive">
-                <table class="table-std">
-                    <thead>
-                        <tr>
-                            <th>CARRO/CART</th>
-                            <th>WAREHOUSE</th>
-                            <th>LINHA</th>
-                            <th>SEQUENCIAL</th>
-                            <th>ORDEM</th>
-                            <th>LISTA</th>
-                            <th>STATUS</th>
-                            <th>PROCESSO</th>
-                        </tr>
-                    </thead>
-                    <tbody id="picking-andamento-body"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- SEÇÃO 2: AGUARDANDO PICKING -->
-        <div class="config-card" style="border-left: 5px solid #e11d48;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h2 style="margin: 0; color: #e11d48;">🔴 AGUARDANDO PICKING (<span id="count-picking-aguardando">0</span>)</h2>
-            </div>
-            <div class="table-responsive">
-                <table class="table-std">
-                    <thead>
-                        <tr>
-                            <th>RANK</th>
-                            <th>CARRO/CART</th>
-                            <th>WAREHOUSE</th>
-                            <th>LINHA</th>
-                            <th>SEQUENCIAL</th>
-                            <th>ORDEM</th>
-                            <th>LISTA</th>
-                            <th>STATUS</th>
-                            <th>PROCESSO</th>
-                        </tr>
-                    </thead>
-                    <tbody id="picking-aguardando-body"></tbody>
-                </table>
-            </div>
+        <div class="picking-lines-grid">
+            <!-- COLUNA ESQUERDA: CABBLOADER -->
+            <section class="picking-line-column" aria-labelledby="picking-title-cabbloader">
+                <h2 id="picking-title-cabbloader" class="picking-line-title">CABBLOADER</h2>
+                <div class="config-card" style="border-left: 5px solid #059669;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h2 style="margin: 0; color: #059669;">🟢 EM ANDAMENTO (<span id="count-picking-andamento-cabbloader">0</span>)</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-std">
+                            <thead><tr><th>CARRO</th><th>WH</th><th>SEQUENCIAL</th><th>ORDEM</th><th>STATUS</th><th>PROCESSO</th></tr></thead>
+                            <tbody id="picking-andamento-cabbloader-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="config-card" style="border-left: 5px solid #e11d48;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h2 style="margin: 0; color: #e11d48;">🔴 AGUARDANDO PICKING (<span id="count-picking-aguardando-cabbloader">0</span>)</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-std">
+                            <thead><tr><th>RANK</th><th>CARRO</th><th>WH</th><th>SEQUENCIAL</th><th>ORDEM</th><th>STATUS</th><th>PROCESSO</th></tr></thead>
+                            <tbody id="picking-aguardando-cabbloader-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <!-- COLUNA DIREITA: CABBACKHOE -->
+            <section class="picking-line-column" aria-labelledby="picking-title-cabbackhoe">
+                <h2 id="picking-title-cabbackhoe" class="picking-line-title">CABBACKHOE</h2>
+                <div class="config-card" style="border-left: 5px solid #059669;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h2 style="margin: 0; color: #059669;">🟢 EM ANDAMENTO (<span id="count-picking-andamento-cabbackhoe">0</span>)</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-std">
+                            <thead><tr><th>CARRO</th><th>WH</th><th>SEQUENCIAL</th><th>ORDEM</th><th>STATUS</th><th>PROCESSO</th></tr></thead>
+                            <tbody id="picking-andamento-cabbackhoe-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="config-card" style="border-left: 5px solid #e11d48;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h2 style="margin: 0; color: #e11d48;">🔴 AGUARDANDO PICKING (<span id="count-picking-aguardando-cabbackhoe">0</span>)</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-std">
+                            <thead><tr><th>RANK</th><th>CARRO</th><th>WH</th><th>SEQUENCIAL</th><th>ORDEM</th><th>STATUS</th><th>PROCESSO</th></tr></thead>
+                            <tbody id="picking-aguardando-cabbackhoe-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
-
     <!-- PROGRAMAÇÃO -->
     <div id="view-programacao-ordens" class="view-container">
         <div class="config-card">
@@ -1437,35 +1497,57 @@ Lista: ${prog?.lista || '-'}`;
         }
 
         function renderPicking() {
-            const tableAndamento = document.getElementById("picking-andamento-body");
-            const tableAguardando = document.getElementById("picking-aguardando-body");
-            const countAndamento = document.getElementById("count-picking-andamento");
-            const countAguardando = document.getElementById("count-picking-aguardando");
-            if (!tableAndamento || !tableAguardando) return;
+            const elementos = {
+                CABBLOADER: {
+                    andamentoBody: document.getElementById("picking-andamento-cabbloader-body"),
+                    aguardandoBody: document.getElementById("picking-aguardando-cabbloader-body"),
+                    countAndamento: document.getElementById("count-picking-andamento-cabbloader"),
+                    countAguardando: document.getElementById("count-picking-aguardando-cabbloader")
+                },
+                CABBACKHOE: {
+                    andamentoBody: document.getElementById("picking-andamento-cabbackhoe-body"),
+                    aguardandoBody: document.getElementById("picking-aguardando-cabbackhoe-body"),
+                    countAndamento: document.getElementById("count-picking-andamento-cabbackhoe"),
+                    countAguardando: document.getElementById("count-picking-aguardando-cabbackhoe")
+                }
+            };
+            if (Object.values(elementos).some(el => !el.andamentoBody || !el.aguardandoBody || !el.countAndamento || !el.countAguardando)) return;
 
             let tasksAndamento = [];
             let carrosAguardandoMap = {};
 
+            // 1. Calcula uma única lista geral, preservando a priorização e o round-robin existentes.
             Object.values(CARROS).forEach(car => {
                 const wh = getCarWH(car);
-                // Cobertura operacional: somente carts cheios em L, CT ou WHC.
-                // VT, WHV, MANUT e pickingActive não participam do ranking.
-                const cartsCheios = car.status.filter(s => s === 'L' || s === 'CT' || s === 'WHC').length;
-                const ordensPorCart = Number(car.ordens) || 0;
-                const cobertura = cartsCheios * ordensPorCart;
 
-                car.status.forEach((st, idx) => { 
-                    // FILTRO: apenas carros no status WHV
+                // Cobertura virtual exclusiva do ranking da VISÃO PICKING.
+                // Um cart cheio de fato é contado por L, CT ou WHC. Um cart em andamento
+                // só é somado se ainda não estiver cheio, evitando qualquer duplicidade.
+                const cartsCheiosReais = car.status.filter(
+                    s => s === 'L' || s === 'CT' || s === 'WHC'
+                ).length;
+                const cartsEmAndamento = car.status.reduce((total, status, idx) => {
+                    const estaEmAndamento = car.pickingActive?.[idx] === true;
+                    const aindaNaoEstaCheio =
+                        status !== 'L' &&
+                        status !== 'CT' &&
+                        status !== 'WHC';
+                    return total + (estaEmAndamento && aindaNaoEstaCheio ? 1 : 0);
+                }, 0);
+                const ordensPorCart = Number(car.ordens) || 0;
+                const cobertura = (cartsCheiosReais + cartsEmAndamento) * ordensPorCart;
+
+                car.status.forEach((st, idx) => {
                     if (st === 'WHV') {
                         const prog = obterProgramacaoUnicaDoCarro(car.id, idx);
-                        const item = { 
-                            id: car.id, 
-                            line: car.desc, 
-                            idx: idx, 
-                            status: st, 
+                        const item = {
+                            id: car.id,
+                            line: car.desc,
+                            idx: idx,
+                            status: st,
                             wh: wh,
                             prog: prog,
-                            isActive: car.pickingActive?.[idx] || false 
+                            isActive: car.pickingActive?.[idx] === true
                         };
                         if (!carrosAguardandoMap[car.id]) {
                             carrosAguardandoMap[car.id] = {
@@ -1475,13 +1557,12 @@ Lista: ${prog?.lista || '-'}`;
                                 carts: []
                             };
                         }
-                        // A fila-base inclui também carts em andamento.
                         carrosAguardandoMap[car.id].carts.push(item);
                         if (item.isActive) tasksAndamento.push(item);
                     }
                 });
             });
-            // Sequencial obtido da programação completa do carro.
+
             const listaCarrosAguardando = Object.values(carrosAguardandoMap).map(grupo => {
                 let minSeq = Infinity;
                 const normId = normalizarNumeroCarro(grupo.id);
@@ -1493,7 +1574,8 @@ Lista: ${prog?.lista || '-'}`;
                 });
                 return { ...grupo, minSeq: minSeq };
             });
-            // PRIORIDADE: menor cobertura, menor sequencial, menor carro.
+
+            // Ordem atual: menor cobertura, menor sequencial e menor número do carro.
             listaCarrosAguardando.sort((a, b) => {
                 if (a.cobertura !== b.cobertura) return a.cobertura - b.cobertura;
                 if (a.minSeq !== b.minSeq) return a.minSeq - b.minSeq;
@@ -1502,7 +1584,7 @@ Lista: ${prog?.lista || '-'}`;
                 return idA - idB;
             });
 
-            // Menor cart dentro do carro e distribuição round-robin.
+            // Mantém menor cart dentro do carro e a distribuição round-robin existente.
             listaCarrosAguardando.forEach(grupo => grupo.carts.sort((a, b) => a.idx - b.idx));
             const filaBase = [];
             const maxCarts = listaCarrosAguardando.reduce((m, grupo) => Math.max(m, grupo.carts.length), 0);
@@ -1511,75 +1593,63 @@ Lista: ${prog?.lista || '-'}`;
                     if (grupo.carts[rodada]) filaBase.push(grupo.carts[rodada]);
                 });
             }
-            // O item ativo é ocultado somente depois de a fila-base ser formada.
-            const tasksAguardando = filaBase
-                .filter(item => !item.isActive)
-                .map((item, index) => ({ ...item, queueRank: index + 1 }));
+            const tasksAguardando = filaBase.filter(item => !item.isActive);
 
-            // Atualiza contadores
-            if (countAndamento) countAndamento.textContent = tasksAndamento.length;
-            if (countAguardando) countAguardando.textContent = tasksAguardando.length;
+            const criarColunasProgramacao = t => ({
+                sequencial: t.prog ? escaparHTML(t.prog.sequencial) : "-",
+                ordem: t.prog ? `<span style="font-family: monospace; color: #0284c7; font-weight: 700;">${escaparHTML(t.prog.ordem)}</span>` : "-",
+                lista: t.prog ? `<span style="background:var(--bg-card-hover); padding: 3px 8px; border-radius: 4px; font-size: 12px; border: 1px solid var(--border-color); font-weight: 600;">${escaparHTML(t.prog.lista)}</span>` : "-"
+            });
 
-            // RENDER: EM ANDAMENTO
-            if (tasksAndamento.length === 0) {
-                tableAndamento.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding: 16px;">Nenhum picking em andamento no momento</td></tr>`;
-            } else {
-                tableAndamento.innerHTML = tasksAndamento.map(t => {
-                    const colSeq = t.prog ? escaparHTML(t.prog.sequencial) : "-";
-                    const colOrdem = t.prog ? `<span style="font-family: monospace; color: #0284c7; font-weight: 700;">${escaparHTML(t.prog.ordem)}</span>` : "-";
-                    const colLista = t.prog ? `<span style="background:var(--bg-card-hover); padding: 3px 8px; border-radius: 4px; font-size: 12px; border: 1px solid var(--border-color); font-weight: 600;">${escaparHTML(t.prog.lista)}</span>` : "-";
+            const renderizarLinha = nomeLinha => {
+                const destino = elementos[nomeLinha];
 
-                    return `<tr class="row-in-progress">
-                        <td><b style="color:var(--primary);">#${t.id}-C${t.idx+1}</b></td>
-                        <td>${t.wh}</td>
-                        <td>${t.line}</td>
-                        <td><b>${colSeq}</b></td>
-                        <td>${colOrdem}</td>
-                        <td>${colLista}</td>
-                        <td><span class="sup-badge" style="background:var(--${t.status.toLowerCase()})">${t.status}</span></td>
-                        <td>
-                            <button class="btn-picking" style="background:#f59e0b; color:#0f172a;" onclick="toggleAndamento(${t.id},${t.idx},true,'${t.status}')">
-                                ⏸ PARAR
-                            </button> 
-                            <button class="btn-picking btn-finalizar" onclick="mudarStatus(${t.id},${t.idx},'WHC')">
-                                ✔ FINALIZAR
-                            </button>
-                        </td>
-                    </tr>`;
-                }).join('');
-            }
+                // 4. Separa somente na renderização e 5. recria ranks independentes sem saltos.
+                const andamentoLinha = tasksAndamento.filter(item => item.line === nomeLinha);
+                const aguardandoLinha = tasksAguardando
+                    .filter(item => item.line === nomeLinha)
+                    .map((item, index) => ({ ...item, queueRank: index + 1 }));
 
-            // RENDER: AGUARDANDO PICKING
-            if (tasksAguardando.length === 0) {
-                tableAguardando.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding: 16px;">Nenhum carro aguardando picking</td></tr>`;
-            } else {
-                tableAguardando.innerHTML = tasksAguardando.map(t => {
-                    const colSeq = t.prog ? escaparHTML(t.prog.sequencial) : "-";
-                    const colOrdem = t.prog ? `<span style="font-family: monospace; color: #0284c7; font-weight: 700;">${escaparHTML(t.prog.ordem)}</span>` : "-";
-                    const colLista = t.prog ? `<span style="background:var(--bg-card-hover); padding: 3px 8px; border-radius: 4px; font-size: 12px; border: 1px solid var(--border-color); font-weight: 600;">${escaparHTML(t.prog.lista)}</span>` : "-";
+                destino.countAndamento.textContent = andamentoLinha.length;
+                destino.countAguardando.textContent = aguardandoLinha.length;
 
-                    return `<tr>
-                        <td><span class="badge-rank">${t.queueRank}º</span></td>
-                        <td><b>#${t.id}-C${t.idx+1}</b></td>
-                        <td>${t.wh}</td>
-                        <td>${t.line}</td>
-                        <td><b>${colSeq}</b></td>
-                        <td>${colOrdem}</td>
-                        <td>${colLista}</td>
-                        <td><span class="sup-badge" style="background:var(--${t.status.toLowerCase()})">${t.status}</span></td>
-                        <td>
-                            <button class="btn-picking" style="background:#f59e0b; color:#0f172a;" onclick="toggleAndamento(${t.id},${t.idx},false,'${t.status}')">
-                                ▶ ANDAMENTO
-                            </button> 
-                            <button class="btn-picking btn-finalizar" disabled onclick="mudarStatus(${t.id},${t.idx},'WHC')">
-                                ✔ FINALIZAR
-                            </button>
-                        </td>
-                    </tr>`;
-                }).join('');
-            }
+                destino.andamentoBody.innerHTML = andamentoLinha.length === 0
+                    ? `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding: 16px;">Nenhum picking em andamento no momento</td></tr>`
+                    : andamentoLinha.map(t => {
+                        const col = criarColunasProgramacao(t);
+                        return `<tr class="row-in-progress">
+                            <td><b style="color:var(--primary);">#${t.id}-C${t.idx+1}</b></td>
+                            <td>${t.wh}</td><td><b>${col.sequencial}</b></td>
+                            <td>${col.ordem}</td>
+                            <td><span class="sup-badge" style="background:var(--${t.status.toLowerCase()})">${t.status}</span></td>
+                            <td>
+                                <button class="btn-picking" style="background:#f59e0b; color:#0f172a;" onclick="toggleAndamento(${t.id},${t.idx},true,'${t.status}')">⏸ PARAR</button>
+                                <button class="btn-picking btn-finalizar" onclick="mudarStatus(${t.id},${t.idx},'WHC')">✔ FINALIZAR</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+
+                destino.aguardandoBody.innerHTML = aguardandoLinha.length === 0
+                    ? `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding: 16px;">Nenhum carro aguardando picking</td></tr>`
+                    : aguardandoLinha.map(t => {
+                        const col = criarColunasProgramacao(t);
+                        return `<tr>
+                            <td><span class="badge-rank">${t.queueRank}º</span></td>
+                            <td><b>#${t.id}-C${t.idx+1}</b></td>
+                            <td>${t.wh}</td><td><b>${col.sequencial}</b></td>
+                            <td>${col.ordem}</td>
+                            <td><span class="sup-badge" style="background:var(--${t.status.toLowerCase()})">${t.status}</span></td>
+                            <td>
+                                <button class="btn-picking" style="background:#f59e0b; color:#0f172a;" onclick="toggleAndamento(${t.id},${t.idx},false,'${t.status}')">▶ ANDAMENTO</button>
+                                <button class="btn-picking btn-finalizar" disabled onclick="mudarStatus(${t.id},${t.idx},'WHC')">✔ FINALIZAR</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+            };
+
+            renderizarLinha('CABBLOADER');
+            renderizarLinha('CABBACKHOE');
         }
-
         function renderRotaExterna() {
             const tableVT = document.getElementById("table-rota-vt");
             const tableWHC = document.getElementById("table-rota-whc");
